@@ -15,6 +15,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
+          # Use the latest main, not the SHA that triggered the run, so re-runs work
+          ref: main
           fetch-depth: 0
 
       - name: Set up Python
@@ -37,14 +39,14 @@ jobs:
 
           if git diff --quiet index.html; then
             echo "No change in index.html; skipping commit."
-            exit 0
+          else
+            git add index.html
+            git commit -m "chore: auto-refresh $(date -u +%Y-%m-%d)"
+
+            # Push to GitHub (uses GITHUB_TOKEN automatically)
+            git push origin HEAD:main
           fi
 
-          git add index.html
-          git commit -m "chore: auto-refresh $(date -u +%Y-%m-%d)"
-
-          # Push to GitHub (uses GITHUB_TOKEN automatically)
-          git push origin HEAD:main
-
-          # Push to HF Space (requires HF_TOKEN secret)
+          # Always push to HF Space (requires HF_TOKEN secret), so it catches up
+          # if an earlier run reached GitHub but not HF
           git push "https://yozkut:${HF_TOKEN}@huggingface.co/spaces/yozkut/reachy-mini-blogs" HEAD:main
